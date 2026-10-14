@@ -23,7 +23,7 @@ typedef struct {
 
 typedef struct {
     const size_t count; 
-    nstr list[1024];
+    nstr* list[4096];
 } nstrArray_t;
 
 typedef struct {
@@ -45,12 +45,9 @@ typedef struct {
 } win_t;
 
 typedef struct {
-    size_t count;
-    nstr* data[64];
-} tabContent_t;
-typedef struct {
     nstr* title;
-    tabContent_t contents[64];
+    size_t count;
+    nstr* contents[4096];
 } tabData_t;
 
 typedef struct {
@@ -152,12 +149,12 @@ nstr createNstr(char* str) {
 nstrArray_t createNstrList(char** strList) {
     size_t count = 0;
     for( ; strList[count] != NULL; count++);
-    nstr** dataTmp;
+    nstr* dataTmp[4096];
     for(int i = 0; i < count; i++) {
-        static nstr tmp = createNstr(strList[i]);
+        nstr tmp = createNstr(strList[i]);
         dataTmp[i] = &tmp;
     }
-    static nstrArray_t tmp;
+    return (nstrArray_t){count, (nstr*)dataTmp};
 }
 
 int customBorder(WINDOW* win, nstr* title, win_t* winInfo) {
