@@ -15,8 +15,6 @@
 #endif
 
 typedef struct sigaction sigaction_t;
-typedef struct winsize winsize_t;
-winsize_t winsz;
 
 typedef struct {
     const char* str;
@@ -25,7 +23,7 @@ typedef struct {
 
 typedef struct {
     const size_t count; 
-    const nstr* list;
+    nstr list[1024];
 } nstrArray_t;
 
 typedef struct {
@@ -48,16 +46,16 @@ typedef struct {
 
 typedef struct {
     size_t count;
-    nstr** contents;
+    nstr* data[64];
 } tabContent_t;
 typedef struct {
     nstr* title;
-    tabContent_t* content;
+    tabContent_t contents[64];
 } tabData_t;
 
 typedef struct {
     size_t count;
-    tabData_t** tabs;
+    tabData_t tabs[16];
 } tabsList_t;
 
 char endPosText[8] = ""; 
@@ -75,6 +73,7 @@ nstrArray_t createNstrList(char** strList);
 tabData_t* createTabDataList(nstrArray_t* tabNamesList, size_t tabsCount);
 int customBorder(WINDOW* win, nstr* title, win_t* winInfo);
 int cleanLingeringBorder(WINDOW* win, win_t* winInfo);
+int resizeScreen();
 
 int refreshFlag = 0;
 
@@ -136,7 +135,9 @@ int main(int argc, char* argv[]) {
     wsyncup(versionSelectorInfo.win);
     wrefresh(mainScreen.win);
 
-    while(getch() != 'q');
+    while(getch() != 'q') {
+        if(refreshFlag) resizeScreen();
+    };
     endwin();
     return 0;
 }
