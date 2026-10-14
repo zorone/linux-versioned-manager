@@ -5,72 +5,20 @@
 #include <unistd.h>
 #include <sys/ioctl.h>
 
-// https://stackoverflow.com/a/30960382
-#define _XOPEN_SOURCE_EXTENDED
-
-#ifdef __MINGW32__
-    #include <ncurses/ncurses.h>
-#else
-    #include <curses.h>
-#endif
+#include "common.h"
+#include "ui.h"
 
 typedef struct sigaction sigaction_t;
 
-typedef struct {
-    const char* str;
-    const unsigned int len;
-} nstr;
-
-typedef struct {
-    const size_t count; 
-    nstr* list[4096];
-} nstrArray_t;
-
-typedef struct {
-    union {
-        int row;
-        int y;
-    };
-    union {
-        int col;
-        int x;
-    };
-} pos_t;
-
-typedef struct {
-    WINDOW* win;
-    pos_t startPos;
-    pos_t endPos;
-    pos_t prevEndPos;
-} win_t;
-
-typedef struct {
-    nstr* title;
-    size_t count;
-    nstr* contents[4096];
-} tabData_t;
-
-typedef struct {
-    size_t count;
-    tabData_t tabs[16];
-} tabsList_t;
-
-char endPosText[8] = ""; 
-char prevEndPosText[8] = ""; 
 static nstr* variantSelectorTitlePtr = 0;
 static nstr* versionSelectorTitlePtr = 0;
-win_t mainScreen = {};
-win_t variantSelectorWin  = {};
-win_t variantSelectorInfo = {};
-win_t versionSelectorWin  = {};
-win_t versionSelectorInfo = {};
+win_t mainScreen = {0};
+win_t variantSelectorWin  = {0};
+win_t variantSelectorInfo = {0};
+win_t versionSelectorWin  = {0};
+win_t versionSelectorInfo = {0};
 
-nstr createNstr(char* str);
-nstrArray_t createNstrList(char** strList);
-tabData_t* createTabDataList(nstrArray_t* tabNamesList, size_t tabsCount);
-int customBorder(WINDOW* win, nstr* title, win_t* winInfo);
-int cleanLingeringBorder(WINDOW* win, win_t* winInfo);
-int resizeScreen();
+static nstrArray_t* nstrArrayPtr = 0;
 
 int refreshFlag = 0;
 
@@ -96,7 +44,6 @@ int main(int argc, char* argv[]) {
     setlocale(LC_ALL, "");
     initscr(); cbreak(); noecho();
     keypad(stdscr, TRUE);
-    sprintf(endPosText, "%3d %3d", LINES, COLS);
 
     mainScreen.win = newwin(LINES, COLS, 0, 0);
     mainScreen.startPos = (pos_t){0, 0};
@@ -126,7 +73,6 @@ int main(int argc, char* argv[]) {
     
     customBorder(variantSelectorWin.win, variantSelectorTitlePtr, &variantSelectorWin);
     customBorder(versionSelectorWin.win, versionSelectorTitlePtr, &versionSelectorWin);
-    mvwaddnstr(variantSelectorInfo.win, 0, 0, endPosText, 8);
     refresh();
     wsyncup(variantSelectorInfo.win);
     wsyncup(versionSelectorInfo.win);
@@ -224,10 +170,8 @@ int resizeScreen() {
     versionSelectorInfo.win = subwin(versionSelectorWin.win, LINES-4, COLS-28, 2, 26);
     wsyncup(variantSelectorInfo.win);
     wsyncup(versionSelectorInfo.win);
-    sprintf(endPosText, "%3d %3d", LINES, COLS);
     customBorder(variantSelectorWin.win, variantSelectorTitlePtr, &variantSelectorWin);
     customBorder(versionSelectorWin.win, versionSelectorTitlePtr, &versionSelectorWin);
-    mvwaddstr(variantSelectorInfo.win, 0, 0, endPosText);
     refresh();
     wrefresh(variantSelectorWin.win);
     wrefresh(versionSelectorWin.win);
