@@ -19,7 +19,7 @@
 
     typedef struct {
         const size_t count; 
-        nstr* list[4096];
+        nstr list[4096];
     } nstrArray_t;
 
     typedef struct {
@@ -35,6 +35,8 @@
 
     typedef struct {
         WINDOW* win;
+        const char* winName;
+        const nstr winTitle;
         pos_t startPos;
         pos_t endPos;
         pos_t prevEndPos;

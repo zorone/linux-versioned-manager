@@ -10,16 +10,6 @@
 
 typedef struct sigaction sigaction_t;
 
-static nstr* variantSelectorTitlePtr = 0;
-static nstr* versionSelectorTitlePtr = 0;
-win_t mainScreen = {0};
-win_t variantSelectorWin  = {0};
-win_t variantSelectorInfo = {0};
-win_t versionSelectorWin  = {0};
-win_t versionSelectorInfo = {0};
-
-static nstrArray_t* nstrArrayPtr = 0;
-
 int refreshFlag = 0;
 
 // https://stackoverflow.com/a/13707598
@@ -35,48 +25,56 @@ static void handler(int signum) {
 int main(int argc, char* argv[]) {
     sigaction_t sa = { .sa_handler=handler };
     sigaction(SIGWINCH, &sa, NULL);
-    
-    nstr variantSelectorTitle = createNstr("kernel varients"); 
-    variantSelectorTitlePtr = &variantSelectorTitle;
-    nstr versionSelectorTitle = createNstr("kernel versions"); 
-    versionSelectorTitlePtr = &versionSelectorTitle;
 
+    const nstr variantSelectorTitle = createNstr("kernel varients"); 
+    const nstr versionSelectorTitle = createNstr("kernel versions"); 
+    
+    win_t windows[] = {
+        {.winName="mainScreen"},
+        {.winName="variantSelectorWin", .winTitle=variantSelectorTitle},
+        {.winName="variantSelectorInfo"},
+        {.winName="versionSelectorWin", .winTitle=versionSelectorTitle},
+        {.winName="versionSelectorInfo"}
+    };
+
+    nstrArray_t* nstrArrayPtr = NULL;
+    
     setlocale(LC_ALL, "");
     initscr(); cbreak(); noecho();
     keypad(stdscr, TRUE);
 
-    mainScreen.win = newwin(LINES, COLS, 0, 0);
-    mainScreen.startPos = (pos_t){0, 0};
-    mainScreen.endPos   = (pos_t){LINES, COLS};
-    mainScreen.prevEndPos = mainScreen.endPos;
-    nodelay(mainScreen.win, TRUE);
+    windows[0].win = newwin(LINES, COLS, 0, 0);
+    windows[0].startPos = (pos_t){0, 0};
+    windows[0].endPos   = (pos_t){LINES, COLS};
+    windows[0].prevEndPos = windows[0].endPos;
+    nodelay(windows[0].win, TRUE);
 
-    variantSelectorWin.win = subwin(mainScreen.win, LINES, 24, 0, 0);
-    variantSelectorWin.startPos   = (pos_t){0, 0};
-    variantSelectorWin.endPos     = (pos_t){LINES, 24};
-    variantSelectorWin.prevEndPos = variantSelectorWin.endPos;
+    windows[1].win = subwin(windows[0].win, LINES, 24, 0, 0);
+    windows[1].startPos   = (pos_t){0, 0};
+    windows[1].endPos     = (pos_t){LINES, 24};
+    windows[1].prevEndPos = windows[1].endPos;
 
-    variantSelectorInfo.win = subwin(variantSelectorWin.win, LINES-4, 20, 2, 2);
-    variantSelectorInfo.startPos   = (pos_t){0, 0};
-    variantSelectorInfo.endPos     = (pos_t){LINES-4, 20};
-    variantSelectorInfo.prevEndPos = variantSelectorInfo.endPos;
+    windows[2].win = subwin(windows[1].win, LINES-4, 20, 2, 2);
+    windows[2].startPos   = (pos_t){0, 0};
+    windows[2].endPos     = (pos_t){LINES-4, 20};
+    windows[2].prevEndPos = windows[2].endPos;
 
-    versionSelectorWin.win = subwin(mainScreen.win, LINES, COLS-24, 0, 24);
-    versionSelectorWin.startPos   = (pos_t){0, 0};
-    versionSelectorWin.endPos     = (pos_t){LINES, COLS-24};
-    versionSelectorWin.prevEndPos = versionSelectorWin.endPos;
+    windows[3].win = subwin(windows[0].win, LINES, COLS-24, 0, 24);
+    windows[3].startPos   = (pos_t){0, 0};
+    windows[3].endPos     = (pos_t){LINES, COLS-24};
+    windows[3].prevEndPos = windows[3].endPos;
 
-    versionSelectorInfo.win = subwin(versionSelectorWin.win, LINES-4, COLS-28, 2, 26);
-    versionSelectorInfo.startPos   = (pos_t){0, 0};
-    versionSelectorInfo.endPos     = (pos_t){LINES-4, COLS-28};
-    versionSelectorInfo.prevEndPos = versionSelectorInfo.endPos;
+    windows[4].win = subwin(windows[3].win, LINES-4, COLS-28, 2, 26);
+    windows[4].startPos   = (pos_t){0, 0};
+    windows[4].endPos     = (pos_t){LINES-4, COLS-28};
+    windows[4].prevEndPos = windows[4].endPos;
     
-    customBorder(variantSelectorWin.win, variantSelectorTitlePtr, &variantSelectorWin);
-    customBorder(versionSelectorWin.win, versionSelectorTitlePtr, &versionSelectorWin);
+    customBorder(windows[1].win, &windows[1].winTitle, &windows[1]);
+    customBorder(windows[3].win, &windows[3].winTitle, &windows[3]);
     refresh();
-    wsyncup(variantSelectorInfo.win);
-    wsyncup(versionSelectorInfo.win);
-    wrefresh(mainScreen.win);
+    wsyncup(windows[1].win);
+    wsyncup(windows[3].win);
+    wrefresh(windows[0].win);
 
     while(getch() != 'q') {
         if(refreshFlag) resizeScreen();
@@ -100,10 +98,11 @@ nstrArray_t createNstrList(char** strList) {
         nstr tmp = createNstr(strList[i]);
         dataTmp[i] = &tmp;
     }
-    return (nstrArray_t){count, (nstr*)dataTmp};
+    // return (nstrArray_t){count, dataTmp};
+    return (nstrArray_t){ NULL};
 }
 
-int customBorder(WINDOW* win, nstr* title, win_t* winInfo) {
+int customBorder(WINDOW* win, const nstr* title, win_t* winInfo) {
     // Historical record
     // UNUSED: https://stackoverflow.com/a/69492307
     // UNUSED: https://stackoverflow.com/a/35712716
@@ -153,28 +152,28 @@ int cleanLingeringBorder(WINDOW* win, win_t* winInfo) {
     return 0;
 }
 
-int resizeScreen() {
+int resizeScreen(win_t windows[]) {
     endwin();
     refresh();
     clear();
-    mainScreen.endPos = (pos_t){LINES, COLS};
-    variantSelectorWin.endPos  = (pos_t){LINES, 24};
-    variantSelectorInfo.endPos = (pos_t){LINES-4, 20};
-    versionSelectorWin.endPos  = (pos_t){LINES, COLS-24};
-    versionSelectorInfo.endPos = (pos_t){LINES-4, COLS-28};
-    delwin(variantSelectorInfo.win);
-    delwin(versionSelectorInfo.win);
-    delwin(versionSelectorWin.win);
-    variantSelectorInfo.win = subwin(variantSelectorWin.win, LINES-4, 20, 2, 2);
-    versionSelectorWin.win  = subwin(mainScreen.win, LINES, COLS-24, 0, 24);
-    versionSelectorInfo.win = subwin(versionSelectorWin.win, LINES-4, COLS-28, 2, 26);
-    wsyncup(variantSelectorInfo.win);
-    wsyncup(versionSelectorInfo.win);
-    customBorder(variantSelectorWin.win, variantSelectorTitlePtr, &variantSelectorWin);
-    customBorder(versionSelectorWin.win, versionSelectorTitlePtr, &versionSelectorWin);
+    windows[0].endPos = (pos_t){LINES, COLS};
+    windows[1].endPos  = (pos_t){LINES, 24};
+    windows[2].endPos = (pos_t){LINES-4, 20};
+    windows[3].endPos  = (pos_t){LINES, COLS-24};
+    windows[4].endPos = (pos_t){LINES-4, COLS-28};
+    delwin(windows[2].win);
+    delwin(windows[4].win);
+    delwin(windows[3].win);
+    windows[2].win = subwin(windows[1].win, LINES-4, 20, 2, 2);
+    windows[3].win  = subwin(windows[0].win, LINES, COLS-24, 0, 24);
+    windows[4].win = subwin(windows[3].win, LINES-4, COLS-28, 2, 26);
+    wsyncup(windows[2].win);
+    wsyncup(windows[4].win);
+    customBorder(windows[1].win, &windows[1].winTitle, &windows[1]);
+    customBorder(windows[3].win, &windows[3].winTitle, &windows[3]);
     refresh();
-    wrefresh(variantSelectorWin.win);
-    wrefresh(versionSelectorWin.win);
+    wrefresh(windows[1].win);
+    wrefresh(windows[3].win);
 
     refreshFlag = 0;
     return 0;
