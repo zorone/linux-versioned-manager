@@ -77,7 +77,7 @@ int main(int argc, char* argv[]) {
     wrefresh(windows[0].win);
 
     while(getch() != 'q') {
-        if(refreshFlag) resizeScreen();
+        if(refreshFlag) resizeScreen(windows);
     };
     endwin();
     return 0;
@@ -99,7 +99,7 @@ nstrArray_t createNstrList(char** strList) {
         dataTmp[i] = &tmp;
     }
     // return (nstrArray_t){count, dataTmp};
-    return (nstrArray_t){ NULL};
+    return (nstrArray_t){0};
 }
 
 int customBorder(WINDOW* win, const nstr* title, win_t* winInfo) {
